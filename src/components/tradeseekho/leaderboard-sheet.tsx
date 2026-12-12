@@ -2,7 +2,7 @@
 
 import { Sheet, SheetContent, SheetTitle, SheetDescription } from "@/components/ui/sheet"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import { Trophy, Flame, Crown, Share2, Bell, ChevronRight } from "lucide-react"
+import { Trophy, Flame, Crown, Bell, ChevronRight } from "lucide-react"
 import { useStore } from "@/lib/store"
 import { useLeaderboard, type LeaderboardRow } from "./use-data"
 import { useState } from "react"
@@ -30,14 +30,9 @@ export function LeaderboardSheet() {
             <h1 className="text-2xl font-extrabold text-foreground">🏆 Leaderboard</h1>
             <p className="mt-0.5 text-xs text-muted-foreground">TradeSeekho PK • Learn & Climb</p>
           </div>
-          <div className="flex items-center gap-2">
-            <button className="flex h-9 w-9 items-center justify-center rounded-xl bg-muted/60 text-muted-foreground hover:bg-muted">
-              <Share2 className="h-4 w-4" />
-            </button>
-            <button className="flex h-9 w-9 items-center justify-center rounded-xl bg-muted/60 text-muted-foreground hover:bg-muted">
-              <Bell className="h-4 w-4" />
-            </button>
-          </div>
+          <button className="flex h-9 w-9 items-center justify-center rounded-xl bg-muted/60 text-muted-foreground hover:bg-muted">
+            <Bell className="h-4 w-4" />
+          </button>
         </div>
 
         {/* ─── Time filter ─── */}
