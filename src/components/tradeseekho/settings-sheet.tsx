@@ -17,9 +17,6 @@ import { Copy, Download } from "lucide-react"
 import { toast } from "sonner"
 import { useSession, signOut } from "next-auth/react"
 import { LANG_ORDER, LANGS } from "@/lib/i18n"
-import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuLabel, DropdownMenuSeparator,
-} from "@/components/ui/dropdown-menu"
 
 export function SettingsSheet() {
   const router = useRouter()
@@ -46,6 +43,8 @@ export function SettingsSheet() {
   // ─── Delete Account state (Play Store compliance) ───
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [deleting, setDeleting] = useState(false)
+  // ─── Language popup state ───
+  const [langPopupOpen, setLangPopupOpen] = useState(false)
 
   const handleDeleteAccount = async () => {
     setDeleting(true)
@@ -99,50 +98,20 @@ export function SettingsSheet() {
 
             {/* APP PREFERENCES */}
             <Section title="App Preferences">
-              {/* Language — professional popup with flags + native names.
-                  Saves to BOTH localStorage (Zustand persist) + Supabase User Profile. */}
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <button className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-bold transition hover:bg-muted/40">
-                    <Languages className="h-4 w-4 text-brand" />
-                    <span className="flex-1 text-start">App Language</span>
-                    <span className="text-[11px] text-muted-foreground">
-                      {lang === "en" ? "🇬🇧 English" : lang === "ur" ? "🇵🇰 اردو" : lang === "hi" ? "🇮🇳 हिन्दी" : lang === "ar" ? "🌍 العربية" : LANGS[lang].label}
-                    </span>
-                    <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" />
-                  </button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-56">
-                  <DropdownMenuLabel className="text-xs uppercase tracking-wide text-muted-foreground">
-                    Select Language / زبان منتخب کریں
-                  </DropdownMenuLabel>
-                  <DropdownMenuSeparator />
-                  {LANG_ORDER.map((code) => (
-                    <DropdownMenuItem
-                      key={code}
-                      onSelect={(e) => {
-                        e.preventDefault()
-                        setLang(code)
-                        // Save to Supabase User Profile (so it persists across devices)
-                        fetch("/api/auth/profile", {
-                          method: "PUT",
-                          headers: { "content-type": "application/json" },
-                          body: JSON.stringify({ preferredLang: code }),
-                        }).catch(() => {})
-                      }}
-                      className="gap-3 py-2.5"
-                    >
-                      <span className="text-lg">
-                        {code === "en" ? "🇬🇧" : code === "ur" ? "🇵🇰" : code === "hi" ? "🇮🇳" : code === "ar" ? "🌍" : "🌐"}
-                      </span>
-                      <span className={`flex-1 ${LANGS[code].dir === "rtl" ? "font-urdu text-base" : ""}`}>
-                        {LANGS[code].native}
-                      </span>
-                      {lang === code && <Check className="h-4 w-4 text-brand" />}
-                    </DropdownMenuItem>
-                  ))}
-                </DropdownMenuContent>
-              </DropdownMenu>
+              {/* Language — custom popup (NOT Radix DropdownMenu which has touch
+                  issues inside Sheet on mobile). Uses a portal so it renders above
+                  the Sheet overlay. Saves to localStorage + DB (preferredLang). */}
+              <button
+                className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-bold transition hover:bg-muted/40"
+                onClick={() => setLangPopupOpen(true)}
+              >
+                <Languages className="h-4 w-4 text-brand" />
+                <span className="flex-1 text-start">App Language</span>
+                <span className="text-[11px] text-muted-foreground">
+                  {lang === "en" ? "🇬🇧 English" : lang === "ur" ? "🇵🇰 اردو" : lang === "hi" ? "🇮🇳 हिन्दी" : lang === "ar" ? "🌍 العربية" : LANGS[lang].label}
+                </span>
+                <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" />
+              </button>
               {/* Theme */}
               <div className="flex items-center justify-between rounded-lg px-3 py-2.5">
                 <div className="flex items-center gap-2 text-sm font-bold">
@@ -299,6 +268,66 @@ export function SettingsSheet() {
         </div>
       </SheetContent>
     </Sheet>
+
+    {/* ─── Custom Language Selector Popup ───
+        Renders via portal so it works above the Sheet overlay.
+        Uses simple onClick buttons (NOT Radix DropdownMenu which has touch
+        issues inside Sheet on mobile — buttons didn't respond to taps). */}
+    {langPopupOpen && typeof document !== "undefined" && createPortal(
+      <div
+        className="fixed inset-0 z-[200] flex items-center justify-center bg-black/60 p-4"
+        onClick={() => setLangPopupOpen(false)}
+      >
+        <div
+          className="w-full max-w-xs rounded-2xl border border-border bg-card p-5 shadow-2xl"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <h3 className="mb-1 text-center text-base font-extrabold text-foreground">
+            Select Language / زبان منتخب کریں
+          </h3>
+          <p className="mb-4 text-center text-[11px] text-muted-foreground">
+            Choose your preferred language
+          </p>
+          <div className="space-y-2">
+            {LANG_ORDER.map((code) => (
+              <button
+                key={code}
+                onClick={() => {
+                  setLang(code)
+                  setLangPopupOpen(false)
+                  // Save to DB (preferredLang) so it persists across devices
+                  fetch("/api/auth/profile", {
+                    method: "PUT",
+                    headers: { "content-type": "application/json" },
+                    body: JSON.stringify({ preferredLang: code }),
+                  }).catch(() => {})
+                }}
+                className={`flex w-full items-center gap-3 rounded-xl border p-3 text-start transition active:scale-[0.98] ${
+                  lang === code
+                    ? "border-brand bg-brand-muted/30"
+                    : "border-border bg-muted/20 hover:bg-muted/40"
+                }`}
+              >
+                <span className="text-xl">
+                  {code === "en" ? "🇬🇧" : code === "ur" ? "🇵🇰" : code === "hi" ? "🇮🇳" : code === "ar" ? "🌍" : "🌐"}
+                </span>
+                <span className={`flex-1 text-sm font-bold ${LANGS[code].dir === "rtl" ? "font-urdu text-base" : ""}`}>
+                  {LANGS[code].native}
+                </span>
+                {lang === code && <Check className="h-4 w-4 text-brand" />}
+              </button>
+            ))}
+          </div>
+          <button
+            onClick={() => setLangPopupOpen(false)}
+            className="mt-3 w-full rounded-xl py-2 text-xs font-bold text-muted-foreground"
+          >
+            Cancel
+          </button>
+        </div>
+      </div>,
+      document.body
+    )}
 
     {/* ─── Custom Delete Account Confirmation Popup ───
         Renders via portal at document.body so it appears above the Sheet
