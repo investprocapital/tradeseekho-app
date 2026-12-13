@@ -102,6 +102,8 @@ export function SettingsSheet() {
                   Tap "App Language" → options expand below. Tap a language →
                   changes immediately + saves to DB. No z-index/overlay issues. */}
               <button
+                type="button"
+                style={{ touchAction: "manipulation" }}
                 className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-bold transition hover:bg-muted/40"
                 onClick={() => setLangPopupOpen(!langPopupOpen)}
               >
@@ -118,6 +120,8 @@ export function SettingsSheet() {
                   {LANG_ORDER.map((code) => (
                     <button
                       key={code}
+                      type="button"
+                      style={{ touchAction: "manipulation" }}
                       onClick={() => {
                         setLang(code)
                         setLangPopupOpen(false)
@@ -126,11 +130,12 @@ export function SettingsSheet() {
                           headers: { "content-type": "application/json" },
                           body: JSON.stringify({ preferredLang: code }),
                         }).catch(() => {})
+                        toast.success(`Language: ${LANGS[code].native}`)
                       }}
-                      className={`flex w-full items-center gap-3 rounded-lg p-2.5 text-start transition active:scale-[0.98] ${
+                      className={`flex w-full items-center gap-3 rounded-lg border p-3 text-start transition ${
                         lang === code
-                          ? "border border-brand bg-brand-muted/30"
-                          : "border border-transparent hover:bg-muted/40"
+                          ? "border-brand bg-brand-muted/30"
+                          : "border-transparent bg-card hover:bg-muted/40"
                       }`}
                     >
                       <span className="text-lg">
