@@ -125,12 +125,15 @@ export function SettingsSheet() {
                       onClick={() => {
                         setLang(code)
                         setLangPopupOpen(false)
+                        // Save to DB then reload page so ALL UI updates
+                        // to the new language immediately (no logout needed).
                         fetch("/api/auth/profile", {
                           method: "PUT",
                           headers: { "content-type": "application/json" },
                           body: JSON.stringify({ preferredLang: code }),
-                        }).catch(() => {})
-                        toast.success(`Language: ${LANGS[code].native}`)
+                        }).catch(() => {}).finally(() => {
+                          window.location.reload()
+                        })
                       }}
                       className={`flex w-full items-center gap-3 rounded-lg border p-3 text-start transition ${
                         lang === code
